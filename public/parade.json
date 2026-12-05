@@ -1,0 +1,25 @@
+{
+  "note": "The Downtown Greensboro Holiday Parade (Downtown Greensboro Inc.). Each year: add a parade with its date, times and route from DGI's 'Downtown in December' page and parade map. The route is a start point and legs along named streets (the street names in public/model/downtown.json); points are [lat, lon] at the turns. 'close' is when the model's traffic keeps off the route: an estimate, DGI does not publish closure times. 'decorate' is when garlands hang along the route.",
+  "parades": [
+    {
+      "title": "Downtown Greensboro Holiday Parade",
+      "date": "2026-12-05",
+      "start": "11:00",
+      "end": "12:30",
+      "close": ["10:15", "12:50"],
+      "decorate": ["2026-11-20", "2027-01-04"],
+      "source": "https://www.downtowngreensboro.org/events/downtown-in-december",
+      "map": "https://img.ctykit.com/cdn/nc-greensboro/images/did-parade-route.jpg",
+      "checked": "2026-12-05",
+      "route": {
+        "start": [36.077104, -79.791186],
+        "legs": [
+          { "along": ["North Greene Street"], "to": [36.072546, -79.791547] },
+          { "along": ["West Market Street", "East Market Street"], "to": [36.072279, -79.786825] },
+          { "along": ["North Church Street"], "to": [36.075918, -79.786584] }
+        ]
+      },
+      "stage": [36.072546, -79.791547]
+    }
+  ]
+}
