@@ -83,6 +83,7 @@
     <li><a href="#flow">How it fits together</a></li>
     <li><a href="#page">What is on the page</a></li>
     <li><a href="#sources">Data sources</a></li>
+    <li><a href="#parade">The holiday parade</a></li>
     <li><a href="#privacy">Privacy rules</a></li>
     <li><a href="#model">The downtown model</a></li>
     <li><a href="#publish">Publishing</a></li>
@@ -162,6 +163,7 @@
     <tr><td><code>?wind=</code></td><td>Such as <code>18-30@230</code></td><td>An 18 mph wind gusting 30, from 230 degrees</td></tr>
     <tr><td><code>?council=</code></td><td><code>tonight</code>, <code>session</code></td><td>City Hall before and during a meeting</td></tr>
     <tr><td><code>?roads=</code></td><td><code>demo</code></td><td>One of every kind of road event</td></tr>
+    <tr><td><code>?parade=</code></td><td><code>now</code>, <code>start</code>, or minutes in such as <code>80</code></td><td>The holiday parade as it would be that far in, on any date (<code>80</code> brings Santa round the Market and Church corner)</td></tr>
     <tr><td><code>?at=</code> and <code>&amp;z=</code></td><td>Grid position such as <code>50,60</code>, zoom <code>0.25</code> to <code>6</code></td><td>Opens on that view</td></tr>
   </table></div>
   <h3>The first citywide map</h3>
@@ -181,6 +183,7 @@
     <tr><td>Crime counts</td><td>FBI Crime Data Explorer, City open data</td><td>FBI part only</td><td><code>npm run crime</code></td><td>Every 6 hours</td></tr>
     <tr><td>Restaurants and bars</td><td>OpenStreetMap</td><td>None</td><td><code>npm run eats</code></td><td>About once a week</td></tr>
     <tr><td>Traffic on each street</td><td>NCDOT average daily traffic counts</td><td>None</td><td><code>npm run volumes</code></td><td>About once a week</td></tr>
+    <tr><td>Holiday parade</td><td>Downtown Greensboro Inc.'s parade page and map</td><td>None</td><td>By hand, <code>public/parade.json</code></td><td>Once a year</td></tr>
   </table></div>
 
   <h3>Social posts and events <span class="src">Muse digests in Gmail</span></h3>
@@ -222,6 +225,12 @@
   <h3>Restaurants and bars <span class="src">OpenStreetMap</span></h3>
   <p><code>scripts/fetch-eats.mjs</code> asks OpenStreetMap for named restaurants, bars, pubs, nightclubs, cafes, takeout and breweries around Greensboro. Chains (anything with a <code>brand</code> tag) are left out. It tries the Overpass API first and, because Overpass is often busy, falls back to about 40 small requests to the main OpenStreetMap API. Places change slowly, so the publish run only refetches when its copy is about a week old.</p>
   <p>Opening hours come from OSM's <code>opening_hours</code> tag for the common shapes. Where hours are missing or too unusual to parse, the site uses typical hours for that kind of place and says it is a guess.</p>
+</section>
+
+<section id="parade">
+  <h2>The holiday parade</h2>
+  <p>The Downtown Greensboro Holiday Parade is set in <code>public/parade.json</code>, copied by hand from <a href="https://www.downtowngreensboro.org/events/downtown-in-december">Downtown Greensboro Inc.'s Downtown in December page</a> and its parade map: the date, start and end times, and the route as a start point and legs along named streets (in 2026: 11 AM to 12:30 PM on December 5, south on Greene Street from Lindsay Street, east on Market Street, north on Church Street to Lindsay). DGI publishes no feed, so each year's parade is a new entry in that file; the route is built from the model's own street centre lines, so a street name that is not in the model fails the tests.</p>
+  <p>Between the entry's <code>decorate</code> dates, garlands with red bows hang post to post along both kerbs of the route; their bulbs light after dark. On the day, a reviewing stage stands at the Greene and Market corner, people line the route from shortly before the start, and the route and the side streets onto it are closed to the model's traffic (the <code>close</code> times are an estimate; DGI does not publish closure times). From the start time the parade walks the route at about 2 mph: a police car, the banner, the grand marshals, then bands, floats, dancers, scouts and a fire truck in turn, with Santa's sleigh last, timed to reach the end of the route as the parade ends. Where each unit is depends only on the clock, so everyone sees the same parade. The floats and their order are made up; only the route, the day and the hours are real. The code is <code>public/parade.js</code>.</p>
 </section>
 
 <section id="privacy">

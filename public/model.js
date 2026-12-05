@@ -15,8 +15,9 @@ import { clockAt, nowDoing, dayRand } from './homeday.js';
 import { mowRoute } from './house-routes.js';
 import { loadTrees, loadFlags, drawTree as drawTreeSp, treeOutline, addOutlinePart, dayOfYear, look, windOn, windKey, makeBlowing, drawFlag } from './trees.js';
 import { makeBalconyPlans, makeDetails } from './details.js';
+import { makeParade, etDay } from './parade.js';
 
-export function startModel({ canvas: cv0, map: MAP, trees: TREES = null, home: HOME = null, details: DET = null, roofs: ROOFS = null, yards: YARDS = null, onPick = () => {}, onHover = () => {}, onView = () => {} }) {
+export function startModel({ canvas: cv0, map: MAP, trees: TREES = null, home: HOME = null, details: DET = null, roofs: ROOFS = null, yards: YARDS = null, parade: PCFG = null, onPick = () => {}, onHover = () => {}, onView = () => {} }) {
 // Only these records receive model-specific building fixes, traffic data or ground bounds.
 MAP = {...MAP, B:MAP.B.map(b=>({...b})), PL:MAP.PL.map(p=>p.slice())};
 for(const key of ['R','RL','PK','FW','GA'])if(MAP[key])MAP[key]=MAP[key].map(o=>({...o}));
@@ -752,6 +753,8 @@ const CARS=[[4.97,1.86,1.85,2.9,.61,.12,2.83],[4.69,1.87,2.08,3.38,.72,.29,2.70]
   [5.31,2.03,2.38,3.82,.40,-.62,3.12],[5.21,1.99,2.10,3.54,.8,.30,3.0]];
 const carCols=['#e6e6ea','#ecebe6','#c4c8d0','#b9bec8','#9aa0aa','#6b7280','#4a4f5c','#2f2f38','#292a30','#a8483a','#34508c','#6a7f96','#7d8a6a','#8a6a54'];
 const GLASS='#33405e',carKind=u=>u<.46?0:u<.8?1:u<.93?2:3;
+// the holiday parade: garlands along its route in season, and the parade itself on the day (public/parade.js)
+const PZ=PCFG?makeParade(PCFG,MAP,{P:(x,y,z)=>P(x,y,z),fr,ed,poly,circ,line:solidLine,drawPrism,drawCar,person,rect,mix,SH,HI,lampsOn,KERB,BLDG},{day:etDay(sceneDate0()),preview:QS.has('parade')?(QS.get('parade')||'now'):null}):null;
 const pts0=[];
 (function place(){
   const R=6,mw=Math.ceil(GX*R),mh=Math.ceil(GY*R);const mkMask=()=>{const mc=mk(mw,mh),m=mc.getContext('2d');m.fillStyle='#fff';m.fillRect(0,0,mw,mh);m.setTransform(R,0,0,R,0,0);m.lineCap='round';m.strokeStyle='#000';m.fillStyle='#000';return m};
@@ -813,6 +816,7 @@ const pts0=[];
   // what stands in a work yard: trailers and sheds as boxes, rubble as piles, pipe and timber as low stacks
   if(YARDS)for(const[x,y,L,W,ang,col,what]of YARDS.things){if(BLDG(x,y)||railNear(x,y,1.2))continue;const a=ang*Math.PI/180,ux=Math.cos(a),uy=Math.sin(a);pts0.push({kind:'yard',gx:x,gy:y,what,col,L,W,r:rect(x,y,ux,uy,L/M,W/M)})}
   pts0.push(...DT.points);
+  if(PZ)pts0.push(...PZ.points);
   for(let i=pts0.length-1;i>=0;i--){const o=pts0[i];if((o.kind==='car'||o.kind==='tree')&&DT.wet(o.gx,o.gy)){pts0.splice(i,1);continue}if(DECKS.some(b=>b.deck!=='foot'&&o.gx>b.minx&&o.gx<b.maxx&&o.gy>b.miny&&o.gy<b.maxy&&pip(o.gx,o.gy,b.pts)))pts0.splice(i,1)}
   pts0.sort((a,b)=>(a.gx+a.gy)-(b.gx+b.gy));
 })();
@@ -881,7 +885,7 @@ function drawFountain(c,o){const r=7/M;const ring=[...Array(16)].map((_,k)=>[o.g
 let GHOST=false;
 function ghostTree(c,o){const b=P(o.gx,o.gy),hp=Math.min(o.h,32)*ZPM;solidLine(c,[b[0]+.5,b[1]],[b[0]+.5,b[1]-hp*.5],'#5a4636',hp>30?2:1.4);
   c.save();c.globalAlpha=.55;c.strokeStyle='#fff8e6';c.lineWidth=.7;c.setLineDash([2,2]);c.beginPath();c.ellipse(b[0]+.5,b[1]-hp*.64,Math.max(2,o.r*ZPM*.85),Math.max(2,o.r*ZPM*.7),0,0,7);c.stroke();c.restore()}
-function drawPoint(c,o){switch(o.kind){case'tree':GHOST?ghostTree(c,o):drawTree(c,o);break;case'lamp':drawLamp(c,o);break;case'string':drawString(c,o);break;case'car':drawCarS(c,o);break;case'fountain':drawFountain(c,o);break;case'prop':DT.drawProp(c,o);break;case'yard':drawYard(c,o);break}}
+function drawPoint(c,o){switch(o.kind){case'tree':GHOST?ghostTree(c,o):drawTree(c,o);break;case'lamp':drawLamp(c,o);break;case'string':drawString(c,o);break;case'car':drawCarS(c,o);break;case'fountain':drawFountain(c,o);break;case'prop':DT.drawProp(c,o);break;case'yard':drawYard(c,o);break;case'swag':case'pstage':PZ.drawPoint(c,o);break}}
 // a thing in a work yard (see yards.json)
 function drawYard(c,o){let q=o.r.map(p=>[p[0],p[1]]);let A=0;for(let k=0;k<q.length;k++){const[a,b]=q[k],[d,e]=q[(k+1)%q.length];A+=a*e-d*b}if(A<0)q.reverse();
   if(o.what==='box'){const h=(o.L>7?2.8:o.L>4.5?2.2:1.7)*ZPM;drawPrism(c,q,0,h,mix(o.col,SH,.22),mix(o.col,'#d9d4c8',.35))}
@@ -1666,6 +1670,9 @@ function trimCars(share){for(const l of TF.lanes){const want=laneCars(l,share);l
 function setTraffic(share,first){let n=0;for(const l of TF.lanes)n+=laneCars(l,share);const was=carTarget;carTarget=Math.max(2,Math.min(SEED,Math.round(n)));if(first||tcars.length>carTarget*1.6+6)trimCars(share);return was!==carTarget}
 
 // what each row of stalls serves: the buildings within about 120 m, nearer and larger ones counting for more
+// Parade day: the route and the side streets onto it are closed while the parade is on (see parade.json "close")
+const paradeLanes=PZ?TF.lanes.filter(l=>PZ.blocks(along(l.ch,l.L/2),along(l.ch,0),along(l.ch,l.L))):[];let paradeShut=false;
+function paradeTraffic(){if(!PZ)return;const on=PZ.closed();if(on===paradeShut&&!on)return;paradeShut=on;for(const l of paradeLanes){l.blocked=on;if(on)while(l.cars.length)dropCar(l.cars[0])}}
 const LOTKIND={apartments:'home',residential:'home',house:'home',detached:'home',dormitory:'home',hotel:'home',church:'church',retail:'retail',commercial:'retail',office:'office',government:'office',public:'office',university:'office',school:'office',industrial:'office',train_station:'office',yes:'mixed'};
 const rowMix=(MAP.SR||[]).map(r=>{const x=r[0]+r[2]*(r[4]-1)/2,y=r[1]+r[3]*(r[4]-1)/2;const m={office:0,retail:0,home:0,church:0};
   for(const b of bldsNear(x-13,y-13,x+13,y+13)){const d=Math.hypot(b.cx-x,b.cy-y);if(d>13)continue;const k=LOTKIND[b.t];if(!k)continue;const w=Math.sqrt(b.area*Math.max(1,b.lv))/(1+(d/4)*(d/4));if(k==='mixed'){m.office+=w*.5;m.retail+=w*.5}else m[k]+=w}
@@ -1952,6 +1959,7 @@ function frame(ts){const F0=performance.now();
   BM&&bm('tiles');
   const ev=evening(),nt=night(),lamp=lampsOn();const dyn=[];
   const vis=(gx,gy)=>{if(gx<.1||gy<.1||gx>GX-.1||gy>GY-.1)return false;const[x,y]=P(gx,gy);return x>-30&&x<VWm()+30&&y>-40&&y<VHm()+60};
+  paradeTraffic();
   if(!reduce){stepCrossings(Math.min(dt,.1));stepTraffic(Math.min(dt,.05))}
   for(const c of tcars){const[px,py,ux,uy,roadX,roadY,roadUx,roadUy]=trafficPose(c);if(!vis(px,py))continue;
     dyn.push({kind:'car',gx:px,gy:py,ux,uy,col:c.col,ty:c.ty,stopped:c.stopped,roadUx,roadUy,z:rideZ('road',px,py,roadUx,roadUy,roadX,roadY)})}
@@ -1973,6 +1981,7 @@ function frame(ts){const F0=performance.now();
   for(let k=0;k<7;k++){const d=trainD-k*2.3;if(d<0||d>trainCh.L)continue;const[gx,gy,ux,uy]=along(trainCh,d);if(!vis(gx,gy))continue;dyn.push({kind:'train',gx,gy,ux,uy,eng:k===0,z:rideZ('rail',gx,gy)})}
   for(const x of XING)for(const[gx,gy,ax_,ay_] of x.posts)if(vis(gx,gy))dyn.push({kind:'xing',gx,gy,ax:ax_,ay:ay_,x})
   for(const f of FLAGS)if(vis(f.gx,f.gy))dyn.push(f);
+  if(PZ)PZ.add(dyn,vis,VS<.8);
   dyn.sort((a,b)=>(a.gx+a.gy)-(b.gx+b.gy));
   BM&&bm('sim');
   const drawDyn=(o,c)=>{
@@ -1989,6 +1998,7 @@ function frame(ts){const F0=performance.now();
       const near=o.ux+o.uy>=0?1:-1;
       bumper(-near);drawCar(c,o.gx,o.gy,o.ux,o.uy,z,o.col,ty);bumper(near);
     }
+    else if(o.kind==='parade'||o.kind==='pcrowd')PZ.draw(c,o);
     else if(o.kind==='flag')drawFlag(c,o,{P,fr,line,SH,T,wind:WIND});
     else if(o.kind==='pp'){const[x,y]=P(o.gx,o.gy,z);person(c,x,y-(o.bob?1:0),o.skin,o.shirt,o.f)}
     else if(o.kind==='mower'){const[x,y]=P(o.gx,o.gy);fr(c,Math.round(x-1),Math.round(y-2),3,2,'#c8372c');fr(c,Math.round(x-1),Math.round(y),3,1,SH)}
@@ -2011,9 +2021,9 @@ function frame(ts){const F0=performance.now();
     else if(o.kind==='train'){const r=rect(o.gx,o.gy,o.ux,o.uy,19/M,3.4/M);drawPrism(c,r,z+1,12,o.eng?C.Slate:'#c0603c',o.eng?'#33509a':'#8f4228');if(o.eng){const hp=P(o.gx+o.ux*9.6/M,o.gy+o.uy*9.6/M,z+7);ed(hp,'#fff3c0',2);if(lamp)eg(hp[0],hp[1]+3,24,.45,.6)}}
   };
   // Anything with a building, tree, lamp or parked car in front of it is cut out where those stand (see drawCut).
-  const DB={xing:[16,30,16,6],sig:[6,21,6,3],stopsign:[6,18,6,3],car:[14,12,14,7],pp:[5,13,6,3],mower:[4,6,4,3],firepit:[26,26,26,16],cone:[4,7,4,2],barrel:[4,9,4,2],truck:[18,28,18,8],train:[34,40,34,16],flag:[4,34,16,4]};
+  const DB={xing:[16,30,16,6],sig:[6,21,6,3],stopsign:[6,18,6,3],car:[14,12,14,7],pp:[5,13,6,3],mower:[4,6,4,3],firepit:[26,26,26,16],cone:[4,7,4,2],barrel:[4,9,4,2],truck:[18,28,18,8],train:[34,40,34,16],flag:[4,34,16,4],parade:[28,32,28,12],pcrowd:[9,14,10,4]};
   const sx0=ox-BOX,sy0=oy-BOY,pd=3/VS+1;
-  for(const o of dyn){let smp;const oz=o.z||0;if(o.kind==='car'||o.kind==='train'){const r=o.kind==='car'?rect(o.gx,o.gy,o.ux,o.uy,CARS[o.ty||0][0]/M,2/M):rect(o.gx,o.gy,o.ux,o.uy,19/M,3.4/M);smp=r.map(p=>[p[0],p[1],oz]).concat([[o.gx,o.gy,oz]])}else if(o.kind==='truck'){smp=rect(o.gx,o.gy,1,0,6.5/M,2.6/M).map(p=>[p[0],p[1],0])}else smp=[[o.gx,o.gy,oz]];
+  for(const o of dyn){let smp;const oz=o.z||0;if(o.kind==='car'||o.kind==='train'){const r=o.kind==='car'?rect(o.gx,o.gy,o.ux,o.uy,CARS[o.ty||0][0]/M,2/M):rect(o.gx,o.gy,o.ux,o.uy,19/M,3.4/M);smp=r.map(p=>[p[0],p[1],oz]).concat([[o.gx,o.gy,oz]])}else if(o.kind==='truck'){smp=rect(o.gx,o.gy,1,0,6.5/M,2.6/M).map(p=>[p[0],p[1],0])}else if(o.kind==='parade'&&o.r){smp=o.r.map(p=>[p[0],p[1],0]).concat([[o.gx,o.gy,0]])}else smp=[[o.gx,o.gy,oz]];
     // Same choice as before (a cut-out card whenever any building, tree, lamp or parked car stands in front), but only
     // the outlines near the thing are kept, and once one is found the far buildings need no line-of-sight test.
     const[x,y]=P(o.gx,o.gy,oz);let d=DB[o.kind]||DB.car;
@@ -2047,7 +2057,7 @@ function frame(ts){const F0=performance.now();
     if(hid){if(BM)bmF.hid=(bmF.hid||0)+1;continue}
     // The lit-window layer matters to this thing only if it paints there, or something already painted there is under
     // it (rubbed out where the thing covers it); otherwise that layer is left alone, as is the glow layer by day.
-    const k=o.kind;let nE=FT.wide||k==='sig'||(k==='car'?lamp||o.stopped||o.haz:k==='barrel'?lamp:k==='truck'?ev:k==='train'&&o.eng);const nG=FT.dg||(lamp&&(k==='sig'||k==='train'));
+    const k=o.kind;let nE=FT.wide||k==='sig'||(k==='parade'&&(lamp||PZ.lights(o)))||(k==='car'?lamp||o.stopped||o.haz:k==='barrel'?lamp:k==='truck'?ev:k==='train'&&o.eng);const nG=FT.dg||(lamp&&(k==='sig'||k==='train'));
     if(!nE)for(let i=0,ik=FT.ink;i<ik.length;i+=2)if(ik[i]>x-d[0]-2&&ik[i]<x+d[2]+2&&ik[i+1]>y-d[1]-2&&ik[i+1]<y+d[3]+2){nE=true;break}
     const de0=FT.de;if(!nE)FT.de=0;
     if(ips.length){if(BM)bmF.clip=(bmF.clip||0)+1;for(let i=0;i<3;i++){if(i===1&&!nE||i===2&&!nG)continue;const c=i?i>1?GL:E:w;c.save();c.translate(sx0,sy0);for(const ip of ips)c.clip(ip,'evenodd');c.setTransform(VS,0,0,VS,0,0)}}
@@ -2124,6 +2134,7 @@ function frame(ts){const F0=performance.now();
   const tag=(x,y,t)=>{x=Math.round(x);y=Math.round(y);const tw_=Math.ceil(ctx.measureText(t).width)+8;const bx=Math.max(2,Math.min(WL-tw_-2,x-(tw_>>1)));if(y<2||y>HL-14||x<4||x>WL-4)return;ctx.fillStyle=SH;ctx.fillRect(bx+1,y-1,tw_-2,13);ctx.fillRect(bx,y,tw_,11);ctx.fillStyle=C.Paper;ctx.fillRect(bx+1,y,tw_-2,11);ctx.fillStyle=SH;ctx.fillRect(x-1,y+12,3,2);ctx.fillText(t,bx+4,y+2.5)};
   const top=b=>LP(P(b.cx,b.cy,(b.htop||b.hpx)+(b.special==='tower'?10:8)));
   const bub=[];const nb=L.bubbles.length;
+  if(PZ){const s=PZ.santa();if(s&&blink(T,4,3))bub.push([LP(P(s.gx,s.gy,26)),'Ho ho ho!'])}
   if(nb){const slot=Math.floor(T/7);for(let k=0;k<Math.min(2,nb);k++){const o=L.bubbles[(slot*2+k)%nb];if(!blink(T+k*3.5,6,1))continue;const b=o.id!=null?byId[o.id]:null;bub.push([b?top(b):LP(P(o.gx,o.gy,24)),o.text])}}
   if(S.labels){
     if(!labW){labW=true;
@@ -2176,7 +2187,7 @@ function update(scene){
   // closures snap to the nearest street the cars drive on
   L.closures=(scene.roads||[]).map(r=>{const best=nearestRoad(chains,r.gx,r.gy,4);return best?{...r,ch:best.road,d:best.s}:null}).filter(Boolean);
   // and onto the traffic lanes: a full closure blocks both directions there, so cars queue before it and route round it
-  for(const l of TF.lanes)l.blocked=false;
+  for(const l of TF.lanes)l.blocked=false;paradeShut=false;
   for(const k of L.closures){k.lanes=[];const best=nearestRoad(TF.lanes,k.gx,k.gy,4);
     if(best){const l=best.road;k.lanes.push({lane:l,s:best.s});if(l.rev)k.lanes.push({lane:l.rev,s:l.L-best.s});if(k.full)for(const q of k.lanes)q.lane.blocked=true}}
   if(scene.signs)L.signs=placeSigns(scene.signs);
